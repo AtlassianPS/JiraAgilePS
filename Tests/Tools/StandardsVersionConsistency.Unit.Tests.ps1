@@ -31,10 +31,10 @@ Describe 'AtlassianPS.Standards release blueprint consistency' -Tag Unit {
             Should -Be @($script:standardsVersion)
     }
 
-    It 'uses a safe pull-request-target release intent workflow' {
+    It 'uses a safe pull request release intent workflow' {
         $content = Get-Content (Join-Path $script:workflowRoot 'release_intent.yml') -Raw
 
-        $content | Should -Match 'pull_request_target:'
+        $content | Should -Match 'pull_request:'
         $content | Should -Match 'pull-requests:\s+read'
         $content | Should -Match 'issues:\s+write'
         $content | Should -Match 'validate-release-intent@[0-9a-f]{40}'
