@@ -22,24 +22,28 @@ param(
 
 Import-Module "$PSScriptRoot/Tools/BuildTools.psm1" -Force
 
-function Import-JiraAgilePSStandard {
+function Import-BuildRequirement {
     [CmdletBinding()]
-    param()
+    param(
+        [Parameter(Mandatory)]
+        [String] $ModuleName
+    )
 
-    $buildRequirements = Import-PowerShellDataFile -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Tools/build.requirements.psd1')
-    $standardsRequirement = $buildRequirements |
-        Where-Object { $_.ModuleName -eq 'AtlassianPS.Standards' } |
+    # Import-PowerShellDataFile returns only the first entry of the array in build.requirements.psd1.
+    $buildRequirements = Import-LocalizedData -BaseDirectory (Join-Path -Path $PSScriptRoot -ChildPath 'Tools') -FileName 'build.requirements.psd1'
+    $requirement = $buildRequirements |
+        Where-Object { $_.ModuleName -eq $ModuleName } |
         Select-Object -First 1
 
-    if (-not $standardsRequirement) {
-        throw 'AtlassianPS.Standards is missing from Tools/build.requirements.psd1.'
+    if (-not $requirement) {
+        throw "$ModuleName is missing from Tools/build.requirements.psd1."
     }
 
-    Import-Module AtlassianPS.Standards -RequiredVersion $standardsRequirement.RequiredVersion -Force -ErrorAction Stop
+    Import-Module $ModuleName -RequiredVersion $requirement.RequiredVersion -Force -ErrorAction Stop
 }
 
 $ProjectName = 'JiraAgilePS'
-Import-JiraAgilePSStandard
+Import-BuildRequirement -ModuleName 'AtlassianPS.Standards'
 
 $script:BuildInfo = Initialize-AtlassianPSBuildEnvironment `
     -ProjectName $ProjectName `
@@ -65,9 +69,7 @@ Task Lint {
 
     $null = Invoke-AtlassianPSModuleTests `
         -TestPath "$env:BHProjectPath/Tests/Style.Tests.ps1" `
-        -PesterVerbosity $PesterVerbosity `
-        -MinimumPesterVersion ([Version]'6.2.0') `
-        -MaximumPesterVersion ([Version]'6.2.0')
+        -PesterVerbosity $PesterVerbosity
 
     $null = Invoke-AtlassianPSLint `
         -ProjectPath $env:BHProjectPath `
@@ -194,15 +196,13 @@ Task Test {
         -Tag $Tag `
         -ExcludeTag $ExcludeTag `
         -DefaultExcludeTag @('Integration') `
-        -ExcludePath $integrationTestFiles `
-        -MinimumPesterVersion ([Version]'6.2.0') `
-        -MaximumPesterVersion ([Version]'6.2.0')
+        -ExcludePath $integrationTestFiles
 }
 
 # Synopsis: Run integration tests against live Jira Agile (Cloud or Data Center; no build required)
 Task TestIntegration {
     Get-Module Pester | Remove-Module -Force -ErrorAction SilentlyContinue
-    Import-Module Pester -RequiredVersion '6.2.0' -ErrorAction Stop
+    Import-BuildRequirement -ModuleName 'Pester'
 
     $integrationHelperPath = Join-Path $env:BHProjectPath 'Tests/Helpers/IntegrationTestTools.ps1'
     if (Test-Path $integrationHelperPath) {
