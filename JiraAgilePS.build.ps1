@@ -22,8 +22,9 @@ param(
 
 Import-Module "$PSScriptRoot/Tools/BuildTools.psm1" -Force
 
-function Import-BuildRequirement {
+function Get-BuildRequirementVersion {
     [CmdletBinding()]
+    [OutputType([Version])]
     param(
         [Parameter(Mandatory)]
         [String] $ModuleName
@@ -39,11 +40,13 @@ function Import-BuildRequirement {
         throw "$ModuleName is missing from Tools/build.requirements.psd1."
     }
 
-    Import-Module $ModuleName -RequiredVersion $requirement.RequiredVersion -Force -ErrorAction Stop
+    [Version] $requirement.RequiredVersion
 }
 
 $ProjectName = 'JiraAgilePS'
-Import-BuildRequirement -ModuleName 'AtlassianPS.Standards'
+Import-Module AtlassianPS.Standards -RequiredVersion (Get-BuildRequirementVersion -ModuleName 'AtlassianPS.Standards') -Force -ErrorAction Stop
+# Every task loads this exact version: once a Pester assembly is loaded, another version fails to load in the same session.
+$script:PesterVersion = Get-BuildRequirementVersion -ModuleName 'Pester'
 
 $script:BuildInfo = Initialize-AtlassianPSBuildEnvironment `
     -ProjectName $ProjectName `
@@ -69,7 +72,9 @@ Task Lint {
 
     $null = Invoke-AtlassianPSModuleTests `
         -TestPath "$env:BHProjectPath/Tests/Style.Tests.ps1" `
-        -PesterVerbosity $PesterVerbosity
+        -PesterVerbosity $PesterVerbosity `
+        -MinimumPesterVersion $script:PesterVersion `
+        -MaximumPesterVersion $script:PesterVersion
 
     $null = Invoke-AtlassianPSLint `
         -ProjectPath $env:BHProjectPath `
@@ -196,13 +201,15 @@ Task Test {
         -Tag $Tag `
         -ExcludeTag $ExcludeTag `
         -DefaultExcludeTag @('Integration') `
-        -ExcludePath $integrationTestFiles
+        -ExcludePath $integrationTestFiles `
+        -MinimumPesterVersion $script:PesterVersion `
+        -MaximumPesterVersion $script:PesterVersion
 }
 
 # Synopsis: Run integration tests against live Jira Agile (Cloud or Data Center; no build required)
 Task TestIntegration {
     Get-Module Pester | Remove-Module -Force -ErrorAction SilentlyContinue
-    Import-BuildRequirement -ModuleName 'Pester'
+    Import-Module Pester -RequiredVersion $script:PesterVersion -ErrorAction Stop
 
     $integrationHelperPath = Join-Path $env:BHProjectPath 'Tests/Helpers/IntegrationTestTools.ps1'
     if (Test-Path $integrationHelperPath) {

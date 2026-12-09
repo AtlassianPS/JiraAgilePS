@@ -88,6 +88,6 @@ Describe 'AtlassianPS.Standards release blueprint consistency' -Tag Unit {
         $setupScript | Should -Match '\$buildRequirements\s*=\s*Import-PowerShellDataFile'
         $setupScript | Should -Match '-RequiredVersion\s+\$standardsVersion'
         $script:buildScript | Should -Match '\$buildRequirements\s*=\s*Import-LocalizedData'
-        $script:buildScript | Should -Match "Import-BuildRequirement\s+-ModuleName\s+'AtlassianPS\.Standards'"
+        $script:buildScript | Should -Match "Import-Module AtlassianPS\.Standards -RequiredVersion \(Get-BuildRequirementVersion -ModuleName 'AtlassianPS\.Standards'\)"
     }
 }
