@@ -1,0 +1,8 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": ["github>AtlassianPS/.github:renovate-config"],
+    "maven": {
+        "description": "The only pom.xml runs Jira Data Center for the integration tests, which the required checks do not run, and its plugin is not on Maven Central",
+        "enabled": false
+    }
+}
