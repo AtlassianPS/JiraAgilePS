@@ -15,6 +15,7 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath '..')).ProviderPath
 $buildRequirementsPath = Join-Path -Path $projectRoot -ChildPath 'Tools/build.requirements.psd1'
 $manifestPath = Join-Path -Path $projectRoot -ChildPath 'JiraAgilePS/JiraAgilePS.psd1'
+$psScriptAnalyzerSettingsPath = Join-Path -Path $projectRoot -ChildPath 'PSScriptAnalyzerSettings.psd1'
 
 $buildRequirements = Import-PowerShellDataFile -Path $buildRequirementsPath
 $standardsRequirement = $buildRequirements |
@@ -77,3 +78,9 @@ $null = Install-AtlassianPSDependencyRequirement `
     -BuildRequirementsPath $buildRequirementsPath `
     -ManifestPath $manifestPath `
     -ErrorAction Stop
+
+$resolvedSettingsPath = Sync-AtlassianPSScriptAnalyzerSettings `
+    -DestinationPath $psScriptAnalyzerSettingsPath `
+    -ErrorAction Stop
+
+Write-Output "Shared PSScriptAnalyzer settings synchronized to '$resolvedSettingsPath'."
