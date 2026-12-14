@@ -15,7 +15,7 @@ Describe 'AtlassianPS.Standards release blueprint consistency' -Tag Unit {
     }
 
     # Renovate moves the workflow pins and the build pin in one pull request,
-    # but the GitHub tag and the Gallery release can clear the release-age wait on different days,
+    # but a release creates the GitHub tag before it publishes to the Gallery,
     # so a pull request can arrive with only one of them moved.
     It 'pins every Standards workflow dependency to one commit of the released build dependency' {
         $matches = foreach ($workflow in Get-ChildItem $script:workflowRoot -Filter '*.yml') {
